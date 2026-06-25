@@ -23,6 +23,9 @@
 		17313AEF2949C332001A7312 /* BaseConfigViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17313AEE2949C332001A7312 /* BaseConfigViewController.swift */; };
 		17313AF1294AAF11001A7312 /* RecordBasicConfigViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17313AF0294AAF11001A7312 /* RecordBasicConfigViewController.swift */; };
 		17313AF3294AAF29001A7312 /* RecordFeatureConfigViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17313AF2294AAF29001A7312 /* RecordFeatureConfigViewController.swift */; };
+		A1B2C3D42768A10004784F1 /* CloudDiskPreParseHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D32768A10004784F1 /* CloudDiskPreParseHelper.swift */; };
+		B2C3D4E62768A20004784F1 /* BrowserHomeCustomDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E52768A20004784F1 /* BrowserHomeCustomDataStore.swift */; };
+		B2C3D4E82768A20004784F1 /* BrowserHomeCustomListEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E72768A20004784F1 /* BrowserHomeCustomListEditorViewController.swift */; };
 		BBE23283DD6D138FC0C5C1AD /* Pods_PlasoSdkDemoForiOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DCDC84293429B06C18D86208 /* Pods_PlasoSdkDemoForiOS.framework */; };
 		EDC33585273279FC004784F1 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDC33584273279FC004784F1 /* AppDelegate.swift */; };
 		EDC3358C273279FC004784F1 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EDC3358A273279FC004784F1 /* Main.storyboard */; };
@@ -55,6 +58,9 @@
 		17313AF2294AAF29001A7312 /* RecordFeatureConfigViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordFeatureConfigViewController.swift; sourceTree = "<group>"; };
 		499C753720F180E716F12D15 /* Pods-PlasoSdkDemoForiOS.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PlasoSdkDemoForiOS.release.xcconfig"; path = "Target Support Files/Pods-PlasoSdkDemoForiOS/Pods-PlasoSdkDemoForiOS.release.xcconfig"; sourceTree = "<group>"; };
 		4F0980DC2565F76F5A5502DB /* Pods-PlasoSdkDemoForiOS.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PlasoSdkDemoForiOS.debug.xcconfig"; path = "Target Support Files/Pods-PlasoSdkDemoForiOS/Pods-PlasoSdkDemoForiOS.debug.xcconfig"; sourceTree = "<group>"; };
+		A1B2C3D32768A10004784F1 /* CloudDiskPreParseHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CloudDiskPreParseHelper.swift; sourceTree = "<group>"; };
+		B2C3D4E52768A20004784F1 /* BrowserHomeCustomDataStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BrowserHomeCustomDataStore.swift; sourceTree = "<group>"; };
+		B2C3D4E72768A20004784F1 /* BrowserHomeCustomListEditorViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BrowserHomeCustomListEditorViewController.swift; sourceTree = "<group>"; };
 		DCDC84293429B06C18D86208 /* Pods_PlasoSdkDemoForiOS.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_PlasoSdkDemoForiOS.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		EDC33581273279FC004784F1 /* PlasoSdkDemoForiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PlasoSdkDemoForiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EDC33584273279FC004784F1 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -148,6 +154,7 @@
 		EDC335A127327A40004784F1 /* Tools */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D32768A10004784F1 /* CloudDiskPreParseHelper.swift */,
 				EDC335A227327A40004784F1 /* SignUtil.h */,
 				EDC335A727327A40004784F1 /* SignUtil.m */,
 				EDC335A427327A40004784F1 /* Tool.swift */,
@@ -168,6 +175,8 @@
 		EDC335AF27327A4B004784F1 /* LiveClass */ = {
 			isa = PBXGroup;
 			children = (
+				B2C3D4E52768A20004784F1 /* BrowserHomeCustomDataStore.swift */,
+				B2C3D4E72768A20004784F1 /* BrowserHomeCustomListEditorViewController.swift */,
 				17313AE0294894C7001A7312 /* AuthorizationConfigViewController.swift */,
 				17313AEE2949C332001A7312 /* BaseConfigViewController.swift */,
 				17313AE22948956D001A7312 /* BasicConfigViewController.swift */,
@@ -264,9 +273,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-PlasoSdkDemoForiOS/Pods-PlasoSdkDemoForiOS-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-PlasoSdkDemoForiOS/Pods-PlasoSdkDemoForiOS-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -315,6 +328,9 @@
 				EDC3359F27327A2C004784F1 /* PlasoTabBarViewController.swift in Sources */,
 				17313AE529489594001A7312 /* RTCConfigViewController.swift in Sources */,
 				EDC335A927327A40004784F1 /* Tool.swift in Sources */,
+				A1B2C3D42768A10004784F1 /* CloudDiskPreParseHelper.swift in Sources */,
+				B2C3D4E62768A20004784F1 /* BrowserHomeCustomDataStore.swift in Sources */,
+				B2C3D4E82768A20004784F1 /* BrowserHomeCustomListEditorViewController.swift in Sources */,
 				EDC335A027327A2C004784F1 /* PlasoCloudDiskTableViewController.swift in Sources */,
 				17313AE1294894C7001A7312 /* AuthorizationConfigViewController.swift in Sources */,
 				17313AEB294995F6001A7312 /* Constant.swift in Sources */,
@@ -497,7 +513,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.60.122;
+				MARKETING_VERSION = 1.68.110;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sdkdemo.plaso;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -540,7 +556,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.60.122;
+				MARKETING_VERSION = 1.68.110;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sdkdemo.plaso;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

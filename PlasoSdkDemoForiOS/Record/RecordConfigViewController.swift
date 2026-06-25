@@ -178,46 +178,19 @@ extension RecordConfigViewController: PlasoFlutterDelegate {
 extension RecordConfigViewController: PlasoCloudDiskTableViewControllerDelegate {
     
     func cloudDiskTableViewControllerDidSelectFile(file: [String : AnyObject]) {
-        
-        guard let fileURLString = file["url"] as? String else {
-            return
+        CloudDiskPreParseHelper.prepareUpimeFileForInsert(
+            from: file,
+            openFileMode: featureConfigVC.fileDisplayMode(),
+            pptTypeForPPT: { [weak self] in
+                self?.featureConfigVC.pptType() ?? .PPT
+            }
+        ) { [weak self] upimeFile in
+            if let vc = self?.recorderVC as? UIViewController {
+                CloudDiskPreParseHelper.dismissCloudDiskThenInsert(on: vc, upimeFile: upimeFile) { file in
+                    self?.recorderVC?.insert(file)
+                }
+            }
         }
-        
-        guard let fileURL = URL(string: fileURLString) else {
-            return
-        }
-        
-        guard let fileType = file["fileType"] as? String else {
-            return
-        }
-        
-        var upimeFileType = UpimeFileType.CANNOTHANDLE
-        switch fileType {
-        case "Audio":
-            upimeFileType = .AUDIO
-        case "Video":
-            upimeFileType = .VIDEO
-        case "PPT":
-            upimeFileType = featureConfigVC.pptType()
-        case "PDF":
-            upimeFileType = .PDF
-        case "Word":
-            upimeFileType = .WORD
-        case "Excel":
-            upimeFileType = .EXCEL
-        case "Image":
-            upimeFileType = .IMAGE
-        default:
-            upimeFileType = .CANNOTHANDLE
-        }
-        
-        if let vc = self.presentedViewController {
-            vc.dismiss(animated: true, completion: nil)
-        }
-        
-        let upimeFile = UpimeFile(url: fileURL, type: upimeFileType)
-        upimeFile.title = file["title"] as? String ?? ""
-        recorderVC?.insert(upimeFile)
     }
 }
 
@@ -286,6 +259,14 @@ extension RecordConfigViewController: UpimeRecordDelegate {
         
         let sign = Tool.sign(params: info)
         completion(sign)
+    }
+
+    func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getExtFileName info: [Any], result: @escaping (String) -> Void) {
+        CloudDiskPreParseHelper.resolveGetExtFileName(from: info, result: result)
+    }
+
+    func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getPreParseFileName info: [Any], suffix: String, result: @escaping (String) -> Void) {
+        CloudDiskPreParseHelper.resolveGetPreParseFileName(info: info, suffix: suffix, result: result)
     }
     
     func _updateOrInserRecord(_ info:UpimeRecordInfo) {

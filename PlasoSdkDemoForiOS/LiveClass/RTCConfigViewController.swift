@@ -56,13 +56,11 @@ class RTCConfigViewController: BaseConfigViewController {
         let mediaType = isAudio ? "audio" : "video"
         let sharpness = form.rowBy(tag: RowTag.SHARPNESS)?.baseValue as? String ?? ""
         let sharpnessNum = (["标清(10)", "高清(20)", "超清(30)"].firstIndex(of: sharpness) ?? 0 + 1) * 10
-        let isAgora = form.rowBy(tag: RowTag.AGORA)?.baseValue as? Bool ?? true
         
         var dic: [String : Any] = [:]
         dic["appType"] = appType
         dic["mediaType"] = mediaType
         dic["d_sharpness"] = sharpnessNum
-        dic["vendorType"] = isAgora ? 2 : 3  //2. agora 3. trtc
                 
         return dic
     }

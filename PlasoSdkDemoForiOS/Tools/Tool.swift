@@ -15,7 +15,9 @@ class Tool {
         let query = Tool.populateQueryStringFromParameter(params: params)
         let key = UserDefaults.standard.string(forKey: "PlasoAppKey") ?? ""
         let sign = SignUtil.calBase64Sha1(withData: query, withSecret: key)
-        return query + "&signature=\(sign)"
+        var signedParams = params
+        signedParams["signature"] = sign
+        return Tool.buildQuery(params: signedParams)
     }
     
     static func populateQueryStringFromParameter(params: [String: Any]) -> String {
@@ -25,5 +27,22 @@ class Tool {
         }
         queryArray.sort()
         return queryArray.joined(separator: "&")
+    }
+
+    static func buildQuery(params: [String: Any]) -> String {
+        let sortedKeys = params.keys.sorted()
+        return sortedKeys.enumerated().map { index, key in
+            let value = String(describing: params[key] ?? "")
+            let encodedValue = value.urlQueryEncoded
+            return "\(key)=\(encodedValue)"
+        }.joined(separator: "&")
+    }
+}
+
+extension String {
+    var urlQueryEncoded: String {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: ":#[]@!$&'()*+,;=\"/?%")
+        return addingPercentEncoding(withAllowedCharacters: allowed) ?? self
     }
 }

@@ -43,10 +43,9 @@ class AuthorizationConfigViewController: BaseConfigViewController {
         <<< TextRow(RowTag.APPID) {
             $0.title = "AppId"
             $0.placeholder = "AppId"
-            if let appId = UserDefaults.standard.string(forKey: UserDefaultsKey.PLASOAPPID) {
-                $0.value = appId
-                AppConfig.appId = appId
-            }
+            let appId = UserDefaults.standard.string(forKey: UserDefaultsKey.PLASOAPPID) ?? AppConfig.appId
+            $0.value = appId
+            AppConfig.appId = appId
         }.onCellHighlightChanged({ cell, row in
             if row.isHighlighted == false, let appId = row.value {
                 AppConfig.appId = appId
@@ -56,10 +55,9 @@ class AuthorizationConfigViewController: BaseConfigViewController {
         <<< TextRow(RowTag.APPKEY) {
             $0.title = "AppKey"
             $0.placeholder = "AppKey"
-            if let appKey = UserDefaults.standard.string(forKey: UserDefaultsKey.PLASOAPPKEY) {
-                $0.value = appKey
-                AppConfig.appKey = appKey
-            }
+            let appKey = UserDefaults.standard.string(forKey: UserDefaultsKey.PLASOAPPKEY) ?? AppConfig.appKey
+            $0.value = appKey
+            AppConfig.appKey = appKey
         }.onCellHighlightChanged({ cell, row in
             if row.isHighlighted == false, let appKey = row.value {
                 AppConfig.appKey = appKey

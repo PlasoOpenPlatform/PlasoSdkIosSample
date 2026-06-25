@@ -85,11 +85,11 @@ class RecordFeatureConfigViewController: BaseConfigViewController {
         }
         <<< SwitchRow(RowTag.UNDOENABLED) {
             $0.title = "支持撤销"
-            $0.value = true
+            $0.value = false
         }
         <<< SwitchRow(RowTag.HighLIGHTER) {
             $0.title = "支持荧光笔"
-            $0.value = true
+            $0.value = false
         }
         <<< SwitchRow(RowTag.CLOUDDISK) {
             $0.title = "支持云盘"
@@ -121,7 +121,7 @@ class RecordFeatureConfigViewController: BaseConfigViewController {
         <<< ActionSheetRow<String>(RowTag.NEWPPT) {
             $0.title = "PPT类型"
             $0.selectorTitle = "选择PPT解析类型"
-            $0.options = ["微软模式", "大西模式", "iSpring模式"]
+            $0.options = ["微软模式", "大西模式"]
             $0.value = "微软模式"
         }.onPresent { from, to in
             to.popoverPresentationController?.permittedArrowDirections = .up
@@ -161,11 +161,11 @@ extension RecordFeatureConfigViewController {
     }
     
     func undoEnabled() -> Bool {
-        return form.rowBy(tag: RowTag.UNDOENABLED)?.baseValue as? Bool ?? true
+        return form.rowBy(tag: RowTag.UNDOENABLED)?.baseValue as? Bool ?? false
     }
     
     func highLighter() -> Bool {
-        return form.rowBy(tag: RowTag.HighLIGHTER)?.baseValue as? Bool ?? true
+        return form.rowBy(tag: RowTag.HighLIGHTER)?.baseValue as? Bool ?? false
     }
     
     func newTeachingAidsEnabled() -> Bool {
@@ -179,8 +179,6 @@ extension RecordFeatureConfigViewController {
         switch ppt {
         case "大西模式":
             return UpimeFileType.NEW_PPT
-        case "iSpring模式":
-            return UpimeFileType.ISPRING_PPT
         default:
             return UpimeFileType.PPT
         }

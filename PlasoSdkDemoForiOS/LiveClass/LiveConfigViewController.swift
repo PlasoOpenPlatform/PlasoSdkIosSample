@@ -8,13 +8,6 @@
 import UIKit
 import Material
 import PlasoStyleUpime
-import Alamofire
-
-struct ParsedUrlResp: Decodable {
-    let success: Bool
-    let url: String?
-}
-
 
 let AppGroupID = "group.com.plaso.plasostudentipad.group"
 let ExtensionName = "PlasoSDKScreenShare"
@@ -113,6 +106,7 @@ class LiveConfigViewController: UIViewController {
         liveVC.openFileMode = featureConfigVC.fileDisplayMode()
         liveVC.delegate = self
         liveVC.plasoDelegate = self;
+        liveVC.browserCategoriesDelegate = self
         liveVC.supportCloudBox = true
         liveVC.supportLocalFile = true
         liveVC.enableVideoMark = true
@@ -125,6 +119,10 @@ class LiveConfigViewController: UIViewController {
 
         liveVC.enableInteractPPT = featureConfigVC.interactPPTEnabled()
         liveVC.useNewSmallboard = featureConfigVC.newSmallboardEnabled()
+        liveVC.enableLiveSign = featureConfigVC.liveSignEnabled()
+        liveVC.enableLiveOfflineSign = featureConfigVC.liveOfflineSignEnabled()
+        liveVC.recordingPreparationTip = featureConfigVC.recordingPreparationTip()
+        liveVC.hideRecordingIndicator = featureConfigVC.hideRecordingIndicator()
         var toolBoxTypes = PureUpimeToolBoxType.none;
         if (featureConfigVC.classTestEnabled()) {
             toolBoxTypes = PureUpimeToolBoxType.classTest
@@ -138,9 +136,6 @@ class LiveConfigViewController: UIViewController {
         if (featureConfigVC.redPackageEnabled()) {
             toolBoxTypes = PureUpimeToolBoxType(rawValue: toolBoxTypes.rawValue | PureUpimeToolBoxType.redPacket.rawValue)!
         }
-        if (featureConfigVC.browserEnabled()) {
-            toolBoxTypes = PureUpimeToolBoxType(rawValue: toolBoxTypes.rawValue | PureUpimeToolBoxType.browser.rawValue)!
-        }
         if (featureConfigVC.responderEnabled()) {
             toolBoxTypes = PureUpimeToolBoxType(rawValue: toolBoxTypes.rawValue | PureUpimeToolBoxType.responder.rawValue)!
         }
@@ -151,6 +146,7 @@ class LiveConfigViewController: UIViewController {
 
         if let env = UserDefaults.standard.string(forKey: UserDefaultsKey.PLASOENV) {
             liveVC.host = "https://\(env.lowercased()).plaso.cn"
+            liveVC.fallbackHosts = ["https://\(env.lowercased())-t.plaso.cn"]
         } else {
             liveVC.host = "https://www.plaso.cn"
         }
@@ -187,6 +183,24 @@ class LiveConfigViewController: UIViewController {
         }
         
         liveVC.supportSelect = featureConfigVC.toolBarEnabled()
+        liveVC.mobileTeaching = featureConfigVC.mobileTeachingEnabled()
+        liveVC.auxiliaryCamera = featureConfigVC.mobileTeachingEnabled() ? featureConfigVC.auxiliaryCameraEnabled() : false
+        liveVC.pptType = Int32(featureConfigVC.pptType().rawValue)
+
+        let inviteCode = featureConfigVC.inviteCode()
+        let inviteURL = featureConfigVC.inviteURL()
+        if !inviteCode.isEmpty, !inviteURL.isEmpty {
+            let invite = UpimeInviteCode()
+            invite.inviteCode = inviteCode
+            invite.inviteURLString = inviteURL
+            liveVC.inviteCode = invite
+        }
+
+        let platform = featureConfigVC.platform()
+        if !platform.isEmpty {
+            liveVC.platform = platform
+        }
+
         liveVC.residentCamera = featureConfigVC.residentCameraEnabled()
 
         let to = WebviewObject()
@@ -201,14 +215,20 @@ class LiveConfigViewController: UIViewController {
 
         liveVC.webviewList = [to,to2]
         
-        
+        liveVC.liveConnect = featureConfigVC.liveconnectEntry()
+        liveVC.shouldOpenCamera = featureConfigVC.liveconnectCamera()
         liveVC.enableSaveDocIndex = featureConfigVC.enableSaveDocIndex()
         liveVC.enableSignInLocation = featureConfigVC.enableSignInLocation()
         liveVC.enableVote = featureConfigVC.enableVote()
+        liveVC.enableBrowser = featureConfigVC.browserEnabled()
+        liveVC.enableStarShow = featureConfigVC.enableStarShow()
+        liveVC.showStudentClassElapsedTime = featureConfigVC.showStudentClassElapsedTime()
+        liveVC.enableRecallMsg = featureConfigVC.enableRecallMsg()
         liveVC.enableCtlANS = featureConfigVC.enableCtlANS()
         liveVC.shouldShowTeacherMember = featureConfigVC.shouldShowTeacherMember()
         liveVC.shouldShowAssistantMember = featureConfigVC.shouldShowAssistantMember()
         liveVC.enableSaveBoard = featureConfigVC.saveBoardEnabled()
+        liveVC.canShareBoardToHistory = featureConfigVC.shareBoardToHistoryEnabled()
         
         let groupInfo = UpimeIsolatedGroup()
         groupInfo.groupIDs = ["1","2"]
@@ -246,6 +266,13 @@ class LiveConfigViewController: UIViewController {
         parameters["beginTime"] = beginTime
         parameters["groupUserCount"] = 3
         parameters["validTime"] = 10800
+        parameters["d_lowLatencyClass"] = featureConfigVC.enableLowLatencyClass() ? 1 : 0
+        if featureConfigVC.liveEnabled() {
+            parameters["videoStream"] = 6
+            if featureConfigVC.commentLiveEnabled() {
+                parameters["classOption"] = 16
+            }
+        }
 
         for vc in viewControllers {
             let dic = vc.configInfoParameter()
@@ -254,6 +281,15 @@ class LiveConfigViewController: UIViewController {
         
         print(parameters)
         var query  = Tool.sign(params: parameters)
+
+        let customAddress = featureConfigVC.customAddress()
+        if customAddress.count > 0 {
+            if customAddress.firstIndex(of: "?") != nil {
+                query = customAddress + "&" + query
+            } else {
+                query = customAddress + "?" + query
+            }
+        }
 
         return query
     }
@@ -268,7 +304,7 @@ extension LiveConfigViewController: PlasoFlutterDelegate {
     }
 }
 
-extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeEditorDelegate, PlasoCloudDiskTableViewControllerDelegate {
+extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeEditorDelegate, PlasoCloudDiskTableViewControllerDelegate, UpimeBrowserCategoriesDelegate {
     
     //-------------------------UpimeEditorDelegate-----------------------------
     /*! @brief 获取签名字符串
@@ -295,65 +331,11 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
     }
     
     func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getExtFileName info: [Any], result: @escaping (String) -> Void) {
-        guard let params = info[1] as? [String: Any] else {
-            return
-        }
-        guard let host = params["host"] as? String else {
-            return
-        }
-        guard let path = params["path"] as? String  else {
-            return
-        }
-        guard let fileName = params["fileName"] as? String  else {
-            return
-        }
-        let url = host+path+fileName
-        result(url)
+        CloudDiskPreParseHelper.resolveGetExtFileName(from: info, result: result)
     }
     
     func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getPreParseFileName info: [Any], suffix: String, result: @escaping (String) -> Void) {
-        guard info.count > 1, let extFileId = info[1] as? [String: Any] else {
-            return
-        }
-
-        func extractId(from value: Any?) -> String? {
-            if let map = value as? [String: Any], let id = map["id"] as? String, !id.isEmpty {
-                return id
-            }
-            if let text = value as? String {
-                let pattern = "id\\s*=\\s*([0-9a-fA-F\\-]{36}|[0-9a-zA-Z\\-_]+)"
-                if let range = text.range(of: pattern, options: .regularExpression) {
-                    let matchedString = String(text[range])
-                    let components = matchedString.components(separatedBy: "=")
-                    if components.count == 2 {
-                        return components[1].trimmingCharacters(in: .whitespaces)
-                    }
-                }
-            }
-            return nil
-        }
-
-        guard let id = extractId(from: extFileId) else {
-            return
-        }
-
-        let fileName = "_i\(suffix)"
-        let httpPath = "http://120.55.3.51:3000/api/files/\(id)/parsed-url?suffix=\(fileName)"
-        
-        let headers: HTTPHeaders = ["Accept": "application/json"]
-
-        AF.request(httpPath, headers: headers).responseDecodable(of: ParsedUrlResp.self) { response in
-            switch response.result {
-            case .success(let parsedResponse):
-                if parsedResponse.success, let realUrl = parsedResponse.url {
-                    DispatchQueue.main.async {
-                        result(realUrl)
-                    }
-                }
-            case .failure(let error):
-                print("getPreParseFileName request error: \(error)")
-            }
-        }
+        CloudDiskPreParseHelper.resolveGetPreParseFileName(info: info, suffix: suffix, result: result)
     }
     
     func liveVC(_ liveVC: UIViewController & UpimeLiveProtocol, startScanCode scene: String, params: String, success: @escaping (String, String) -> Void, failed: @escaping (String, String) -> Void) {
@@ -380,6 +362,19 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
         let url = urls.randomElement()
         print("open url: \(url!)")
         result(url!)
+    }
+
+    @objc func liveVC(_ liveVC: UIViewController & UpimeLiveProtocol, onFetchCategories result: @escaping (Any?) -> Void) {
+        guard !BrowserHomeCustomDataStore.shared.loadLists().isEmpty else {
+            result(PlasoBrowserHomeFetchPayload.skipped().encode())
+            return
+        }
+        let categories = featureConfigVC.browserCustomHomeCategories()
+        result(PlasoBrowserHomeFetchPayload.successPayload(withCategories: categories, favorites: []).encode())
+    }
+
+    func liveVC(_ liveVC: UIViewController & UpimeLiveProtocol, onLiveClassReadyWithEvent event: [AnyHashable: Any]?) {
+        liveVC.updateProhibitedWords(["违禁词1", "违禁词2"])
     }
     
     
@@ -412,52 +407,15 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
     //----------------------CloudDiskViewControllerDelegate----------------------------
     
     func cloudDiskTableViewControllerDidSelectFile(file: [String : AnyObject]) {
-        
-        defer {
-            if let vc = self.liveVC?.presentedViewController {
-                vc.dismiss(animated: true, completion: nil)
+        CloudDiskPreParseHelper.prepareUpimeFileForInsert(
+            from: file,
+            openFileMode: featureConfigVC.fileDisplayMode(),
+            pptTypeForPPT: { [weak self] in
+                self?.featureConfigVC.pptType() ?? .PPT
             }
-        }
-        
-        guard let fileTypeStr = file["fileType"] as? String else {
-            return
-        }
-        
-        var fileType: UpimeFileType
-        if fileTypeStr == "Audio" {
-            fileType = .AUDIO
-        } else if fileTypeStr == "Video" {
-            fileType = .VIDEO
-        } else if fileTypeStr == "IPPT" {
-            fileType = .ISPRING_PPT
-        } else if fileTypeStr == "PDF" {
-            fileType = .PDF
-        } else if fileTypeStr == "Word" {
-            fileType = .WORD
-        } else if fileTypeStr == "Excel" {
-            fileType = .EXCEL
-        } else if fileTypeStr == "Image" {
-            fileType = .IMAGE
-        } else {
-            fileType = .CANNOTHANDLE
-        }
-        
-        // If the file comes from our pre-parsed list, it will have an "id".
-        if let fileId = file["id"] as? String {
-            let infoArray: NSArray = [
-                "parsed",
-                ["id": fileId]
-            ]
-            
-            let upimeFile = UpimeFile(info: infoArray, type: fileType)
-            upimeFile.title = file["title"] as? String ?? ""
-            upimeFile.pages = file["totalPages"] as? Int ?? 0
-            self.liveVC?.insert(upimeFile)
-        } else { // Fallback for manually added files or unparsed files
-            if let urlStr = file["url"] as? String, let webUrl = URL(string: urlStr) {
-                let upimeFile = UpimeFile(url: webUrl, type: fileType)
-                upimeFile.title = file["title"] as? String ?? ""
-                self.liveVC?.insert(upimeFile)
+        ) { [weak self] upimeFile in
+            CloudDiskPreParseHelper.dismissCloudDiskThenInsert(on: self?.liveVC, upimeFile: upimeFile) { file in
+                self?.liveVC?.insert(file)
             }
         }
     }

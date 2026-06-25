@@ -61,6 +61,12 @@ class BasicConfigViewController: BaseConfigViewController {
                 UserDefaults.standard.set(meetingId, forKey: UserDefaultsKey.PLASOMEETINGID)
             }
         })
+
+        <<< TextRow(RowTag.TOPIC) {
+            $0.title = "课堂名称"
+            $0.placeholder = "请输入课堂名称"
+            $0.value = "公开课"
+        }
         
         <<< ActionSheetRow<String>(RowTag.MEETINGTYPE) {
             $0.title = "课堂类型"
@@ -116,6 +122,7 @@ class BasicConfigViewController: BaseConfigViewController {
         let loginName = form.rowBy(tag: RowTag.LOGINNAME)?.baseValue ?? ""
         let userName = form.rowBy(tag: RowTag.USERNAME)?.baseValue ?? ""
         let meetingId = form.rowBy(tag: RowTag.MEETINGID)?.baseValue ?? ""
+        let topic = form.rowBy(tag: RowTag.TOPIC)?.baseValue as? String ?? ""
         let meetingType = form.rowBy(tag: RowTag.MEETINGTYPE)?.baseValue ?? ""
         let userType = form.rowBy(tag: RowTag.USERTYPE)?.baseValue ?? ""
         let onlineNumber = form.rowBy(tag: RowTag.ONLINENUMBER)?.baseValue ?? 6
@@ -132,6 +139,7 @@ class BasicConfigViewController: BaseConfigViewController {
         dic["loginName"] = loginName
         dic["userName"] = userName
         dic["meetingId"] = meetingId
+        dic["topic"] = topic
         dic["meetingType"] = meetingType
         dic["userType"] = userType
         dic["onlineMode"] = onlineNumber
