@@ -63,6 +63,41 @@ class FeatureConfigViewController: BaseConfigViewController {
         }.onPresent { from, to in
             to.popoverPresentationController?.permittedArrowDirections = .up
         }
+        <<< SwitchRow(RowTag.FILE_PRELOAD_ENABLED) {
+            $0.title = "preload 预加载"
+            $0.value = UserDefaults.standard.bool(forKey: RowTag.FILE_PRELOAD_ENABLED)
+        }.onChange { row in
+            UserDefaults.standard.set(row.value ?? false, forKey: RowTag.FILE_PRELOAD_ENABLED)
+        }
+
+        <<< TextAreaRow(RowTag.FILE_PRELOAD_JSON) {
+            $0.title = "预加载清单 JSON"
+            $0.placeholder = "[[targetPath, name, type], ...]"
+            $0.textAreaHeight = .dynamic(initialTextViewHeight: 100)
+            $0.value = UserDefaults.standard.string(forKey: RowTag.FILE_PRELOAD_JSON) ?? ""
+            $0.hidden = Condition(stringLiteral: "$\(RowTag.FILE_PRELOAD_ENABLED) == false")
+        }.onChange { row in
+            UserDefaults.standard.set(row.value ?? "", forKey: RowTag.FILE_PRELOAD_JSON)
+        }
+
+        <<< LabelRow(RowTag.FILE_PRELOAD_CATALOG) {
+            $0.title = "资料中心"
+            $0.hidden = Condition(stringLiteral: "$\(RowTag.FILE_PRELOAD_ENABLED) == false")
+        }.cellSetup { cell, _ in
+            cell.accessoryType = .disclosureIndicator
+            cell.selectionStyle = .gray
+            cell.height = { isIphone() ? 50 : 60 }
+        }.onCellSelection { [weak self] _, _ in
+            self?.openPreloadCatalog()
+        }
+
+        // 独立开关，不依赖 preload：控制学生是否显示资料中心入口并支持插入文件
+        <<< SwitchRow(RowTag.SUPPORT_STUDENT_CLOUD_BOX) {
+            $0.title = "允许学生打开资料中心"
+            $0.value = UserDefaults.standard.bool(forKey: RowTag.SUPPORT_STUDENT_CLOUD_BOX)
+        }.onChange { row in
+            UserDefaults.standard.set(row.value ?? false, forKey: RowTag.SUPPORT_STUDENT_CLOUD_BOX)
+        }
         <<< SwitchRow(RowTag.SENDMESSAGEENABLED) {
             $0.title = "允许发送消息"
             $0.value = true
@@ -287,7 +322,61 @@ class FeatureConfigViewController: BaseConfigViewController {
     }
 }
 
+private extension FeatureConfigViewController {
+    func openPreloadCatalog() {
+        guard let liveConfig = parent as? LiveConfigViewController else {
+            PlasoDemoDebugLog.result("Feature", success: false, detail: "openPreloadCatalog no LiveConfig parent")
+            return
+        }
+        let meetingId = liveConfig.meetingIdForPreload()
+        PlasoDemoDebugLog.action(
+            "Feature",
+            "openPreloadCatalog meetingId=\(meetingId) fileMode=\(fileDisplayMode())"
+        )
+        let catalog = PlasoPreloadCatalogViewController(
+            meetingId: meetingId
+        ) { [weak self] json in
+            self?.applyFilePreloadJson(json)
+        }
+        liveConfig.navigationController?.pushViewController(catalog, animated: true)
+    }
+
+    func applyFilePreloadJson(_ json: String) {
+        UserDefaults.standard.set(json, forKey: RowTag.FILE_PRELOAD_JSON)
+        guard let row = form.rowBy(tag: RowTag.FILE_PRELOAD_JSON) as? TextAreaRow else { return }
+        row.value = json
+        row.updateCell()
+        if let indexPath = row.indexPath {
+            tableView?.reloadRows(at: [indexPath], with: .none)
+        }
+        PlasoDemoDebugLog.action("Feature", "applyFilePreloadJson len=\(json.count)")
+    }
+}
+
 extension FeatureConfigViewController {
+
+    func filePreloadEnabled() -> Bool {
+        form.rowBy(tag: RowTag.FILE_PRELOAD_ENABLED)?.baseValue as? Bool ?? false
+    }
+
+    func supportStudentCloudBox() -> Bool {
+        form.rowBy(tag: RowTag.SUPPORT_STUDENT_CLOUD_BOX)?.baseValue as? Bool ?? false
+    }
+
+    /// 将 TextArea 未失焦的编辑内容同步到 row / UserDefaults（不依赖资料中心回填）。
+    func flushPreloadJsonFromEditor() {
+        tableView?.endEditing(true)
+        guard let row = form.rowBy(tag: RowTag.FILE_PRELOAD_JSON) as? TextAreaRow else { return }
+        row.updateCell()
+        let text = row.value ?? ""
+        row.value = text
+        UserDefaults.standard.set(text, forKey: RowTag.FILE_PRELOAD_JSON)
+    }
+
+    func filePreloadListJson() -> String {
+        flushPreloadJsonFromEditor()
+        return form.rowBy(tag: RowTag.FILE_PRELOAD_JSON)?.baseValue as? String ?? ""
+    }
     
     func fileDisplayMode() -> UpimeOpenFileMode {
         let type = form.rowBy(tag: RowTag.FILETYPE)?.baseValue as? String ?? ""

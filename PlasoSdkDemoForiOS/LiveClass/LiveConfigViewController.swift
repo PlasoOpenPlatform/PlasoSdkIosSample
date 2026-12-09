@@ -8,6 +8,13 @@
 import UIKit
 import Material
 import PlasoStyleUpime
+import Alamofire
+
+/// Plaso 通道预解析 URL 查询接口响应（与 CloudDiskPreParseHelper 内的私有类型区分）
+private struct PlasoParsedUrlResp: Decodable {
+    let success: Bool
+    let url: String?
+}
 
 let AppGroupID = "group.com.plaso.plasostudentipad.group"
 let ExtensionName = "PlasoSDKScreenShare"
@@ -99,7 +106,35 @@ class LiveConfigViewController: UIViewController {
         
     }
 
+    func meetingIdForPreload() -> String {
+        basicConfigVC.form.rowBy(tag: RowTag.MEETINGID)?.baseValue as? String ?? ""
+    }
+
     private func startLiveClass() {
+        let preloadEnabled = featureConfigVC.filePreloadEnabled()
+        let preloadJson = featureConfigVC.filePreloadListJson().trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if preloadEnabled {
+            if !preloadJson.isEmpty && PlasoPreloadListSupport.parseManualListJson(preloadJson) == nil {
+                PlasoDemoDebugLog.result("Live", success: false, detail: "startLiveClass invalid preload JSON")
+                let alert = UIAlertController(
+                    title: "预加载 JSON 无效",
+                    message: "请修正 TextView 中的清单格式，或从资料中心重新选择。",
+                    preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: "确定", style: .default))
+                present(alert, animated: true)
+                return
+            }
+            PlasoIntegrationStore.shared.beginLiveSession(
+                meetingId: meetingIdForPreload(),
+                enablePreload: true,
+                preloadJson: preloadJson
+            )
+        } else {
+            PlasoIntegrationStore.shared.endLiveSession()
+        }
+
         let query = generateQuery()
         let liveVC = PlasoStyleUpimeClient.createLive(withQuery: query)
         self.liveVC = liveVC
@@ -109,6 +144,7 @@ class LiveConfigViewController: UIViewController {
         liveVC.browserCategoriesDelegate = self
         liveVC.supportCloudBox = true
         liveVC.supportLocalFile = true
+        liveVC.supportStudentCloudBox = featureConfigVC.supportStudentCloudBox()
         liveVC.enableVideoMark = true
         liveVC.uploadLogEnabled = featureConfigVC.uploadLogEnabled()
         liveVC.enableSendMessage = featureConfigVC.sendMessageEnabled()
@@ -278,6 +314,10 @@ class LiveConfigViewController: UIViewController {
             let dic = vc.configInfoParameter()
             parameters.appendDic(dic)
         }
+
+        if PlasoIntegrationStore.shared.sessionActive && PlasoIntegrationStore.shared.enableFilePreload {
+            parameters["d_preload"] = 1
+        }
         
         print(parameters)
         var query  = Tool.sign(params: parameters)
@@ -334,9 +374,105 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
         CloudDiskPreParseHelper.resolveGetExtFileName(from: info, result: result)
     }
     
-    func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getPreParseFileName info: [Any], suffix: String, result: @escaping (String) -> Void) {
-        CloudDiskPreParseHelper.resolveGetPreParseFileName(info: info, suffix: suffix, result: result)
+    func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getPreloadFiles result: @escaping ([Any]?) -> Void) {
+        guard PlasoIntegrationStore.shared.sessionActive && PlasoIntegrationStore.shared.enableFilePreload else {
+            PlasoDemoDebugLog.action("Live", "getPreloadFiles -> nil (preload off)")
+            result(nil)
+            return
+        }
+        let raw = PlasoIntegrationStore.shared.preloadListJson.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            PlasoDemoDebugLog.action("Live", "getPreloadFiles -> nil (empty JSON)")
+            result(nil)
+            return
+        }
+        guard let parsed = PlasoPreloadListSupport.parseManualListJson(raw) else {
+            PlasoDemoDebugLog.result("Live", success: false, detail: "getPreloadFiles parse JSON failed raw=\(raw)")
+            result(nil)
+            return
+        }
+        let list = PlasoPreloadListSupport.normalizeForSdk(parsed)
+        PlasoDemoDebugLog.action("Live", "getPreloadFiles -> \(list.isEmpty ? "nil" : String(describing: list))")
+        result(list.isEmpty ? nil : list)
     }
+
+    func upimeVC(_ upimeVC: UIViewController & UpimeProtocol, getPreParseFileName info: [Any], suffix: String, result: @escaping (String) -> Void) {
+        guard PlasoIntegrationStore.shared.sessionActive else {
+            // 非 Plaso 会话：沿用对外 Demo 原有的预解析实现
+            CloudDiskPreParseHelper.resolveGetPreParseFileName(info: info, suffix: suffix, result: result)
+            return
+        }
+        guard info.count > 1, let extFileId = info[1] as? [String: Any] else {
+            return
+        }
+
+        func extractId(from value: Any?) -> String? {
+            if let map = value as? [String: Any], let id = map["id"] as? String, !id.isEmpty {
+                return id
+            }
+            if let text = value as? String {
+                let pattern = "id\\s*=\\s*([0-9a-fA-F\\-]{36}|[0-9a-zA-Z\\-_]+)"
+                if let range = text.range(of: pattern, options: .regularExpression) {
+                    let matchedString = String(text[range])
+                    let components = matchedString.components(separatedBy: "=")
+                    if components.count == 2 {
+                        return components[1].trimmingCharacters(in: .whitespaces)
+                    }
+                }
+            }
+            return nil
+        }
+
+        guard let id = extractId(from: extFileId) else {
+            PlasoDemoDebugLog.result("Live", success: false, detail: "getPreParseFileName no file id info=\(info)")
+            return
+        }
+
+        let fileName = "_i\(suffix)"
+        let plasoChannel = true // 上面 guard 已保证 Plaso 会话
+        let httpPath = PlasoPreparseClient.buildParsedUrl(fileId: id, suffix: fileName)
+        PlasoDemoDebugLog.action(
+            "Live",
+            "getPreParseFileName plaso=\(plasoChannel) fileId=\(id) suffix=\(fileName) url=\(httpPath)"
+        )
+
+        let headers: HTTPHeaders = ["Accept": "application/json"]
+        let requestId = String(UUID().uuidString.prefix(8))
+        let start = Date()
+        PlasoDemoDebugLog.httpRequest(requestId: requestId, method: "GET", url: httpPath)
+
+        AF.request(httpPath, headers: headers).responseDecodable(of: PlasoParsedUrlResp.self) { response in
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            let bodyData = response.data
+            PlasoDemoDebugLog.httpResponse(
+                requestId: requestId,
+                url: httpPath,
+                status: response.response?.statusCode,
+                bytes: bodyData?.count ?? 0,
+                body: bodyData,
+                error: response.error,
+                elapsedMs: ms
+            )
+            switch response.result {
+            case .success(let parsedResponse):
+                if parsedResponse.success, let realUrl = parsedResponse.url {
+                    PlasoDemoDebugLog.result("Live", success: true, detail: "parsed-url resolved=\(realUrl)")
+                    DispatchQueue.main.async {
+                        result(realUrl)
+                    }
+                } else {
+                    PlasoDemoDebugLog.result(
+                        "Live",
+                        success: false,
+                        detail: "parsed-url success=\(parsedResponse.success) url=\(parsedResponse.url ?? "nil")"
+                    )
+                }
+            case .failure(let error):
+                PlasoDemoDebugLog.result("Live", success: false, detail: "parsed-url decode/transport \(error.localizedDescription)")
+            }
+        }
+    }
+    
     
     func liveVC(_ liveVC: UIViewController & UpimeLiveProtocol, startScanCode scene: String, params: String, success: @escaping (String, String) -> Void, failed: @escaping (String, String) -> Void) {
         
@@ -384,15 +520,23 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
         if let vc = upimeEditorVC.presentedViewController {
             vc.dismiss(animated: true, completion: nil)
         }
-        let cdVC = PlasoCloudDiskTableViewController.init()
-        cdVC.delegate = self
-        let nav = UINavigationController.init(rootViewController: cdVC)
-        upimeEditorVC.present(nav, animated: true, completion: nil)
+        presentCloudDisk(from: upimeEditorVC)
     }
     
     func upimeShowCloudDisk(_ upimeEditorVC: UIViewController & UpimeEditorProtocol, checkAi: Bool) {
         if let vc = upimeEditorVC.presentedViewController {
             vc.dismiss(animated: true, completion: nil)
+        }
+        presentCloudDisk(from: upimeEditorVC)
+    }
+
+    private func presentCloudDisk(from upimeEditorVC: UIViewController & UpimeEditorProtocol) {
+        if PlasoIntegrationStore.shared.sessionActive, let liveVC = self.liveVC {
+            let cdVC = PlasoCloudDiskPlasoViewController()
+            cdVC.liveEditor = liveVC
+            let nav = UINavigationController(rootViewController: cdVC)
+            upimeEditorVC.present(nav, animated: true)
+            return
         }
         let cdVC = PlasoCloudDiskTableViewController.init()
         cdVC.delegate = self
@@ -401,6 +545,7 @@ extension LiveConfigViewController: TextFieldDelegate, UpimeLiveDelegate, UpimeE
     }
     
     func upimeVC(onClosed upimeVC: UIViewController & UpimeProtocol, meetingID: String, code: Int) {
+        PlasoIntegrationStore.shared.endLiveSession()
         upimeVC.dismiss(animated: true, completion: nil)
     }
     

@@ -109,7 +109,10 @@ public struct RowTag {
     static let MEMBER_TEACHER = "MEMBER_TEACHER"
     static let MEMBER_ASSISTANT = "MEMBER_ASSISTANT"
 
-    
+    static let FILE_PRELOAD_ENABLED = "FilePreloadEnabled"
+    static let SUPPORT_STUDENT_CLOUD_BOX = "SupportStudentCloudBox"
+    static let FILE_PRELOAD_JSON = "FilePreloadJson"
+    static let FILE_PRELOAD_CATALOG = "FilePreloadCatalog"
 }
 
 /// 对象擦类型
