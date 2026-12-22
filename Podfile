@@ -12,8 +12,8 @@ target 'PlasoSdkDemoForiOS' do
   pod 'Eureka', '5.4.0'
   pod 'Alamofire'
   
-  pod 'PlasoStyleUpime', '1.74.111'
-  pod 'PlasoUpimeSdkModule', '1.74.111'
+  pod 'PlasoStyleUpime', '1.74.120'
+  pod 'PlasoUpimeSdkModule', '1.74.120'
   pod 'PlasoProgressHUD'
 end
 
