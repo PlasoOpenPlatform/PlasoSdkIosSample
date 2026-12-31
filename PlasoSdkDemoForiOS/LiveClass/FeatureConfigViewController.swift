@@ -216,6 +216,9 @@ class FeatureConfigViewController: BaseConfigViewController {
         <<< SwitchRow(RowTag.TIMERENABLED) {
             $0.title = "添加定时器"
             $0.value = true
+            $0.hidden = Condition.function([RowTag.ENABLELOWLATENCY]) { form in
+                (form.rowBy(tag: RowTag.ENABLELOWLATENCY) as? SwitchRow)?.value == true
+            }
         }
         <<< SwitchRow(RowTag.SMALLBOARDENABLED) {
             $0.title = "添加小黑板"
@@ -224,6 +227,9 @@ class FeatureConfigViewController: BaseConfigViewController {
         <<< SwitchRow(RowTag.REDPACKAGE) {
             $0.title = "添加红包雨"
             $0.value = true
+            $0.hidden = Condition.function([RowTag.ENABLELOWLATENCY]) { form in
+                (form.rowBy(tag: RowTag.ENABLELOWLATENCY) as? SwitchRow)?.value == true
+            }
         }
         <<< SwitchRow(RowTag.BROWSERENABLED) {
             $0.title = "添加浏览器"
@@ -239,10 +245,16 @@ class FeatureConfigViewController: BaseConfigViewController {
         <<< SwitchRow(RowTag.RESPONDERENABLED) {
             $0.title = "添加抢答器"
             $0.value = true
+            $0.hidden = Condition.function([RowTag.ENABLELOWLATENCY]) { form in
+                (form.rowBy(tag: RowTag.ENABLELOWLATENCY) as? SwitchRow)?.value == true
+            }
         }
         <<< SwitchRow(RowTag.DICEENABLED) {
             $0.title = "添加骰子"
             $0.value = true
+            $0.hidden = Condition.function([RowTag.ENABLELOWLATENCY]) { form in
+                (form.rowBy(tag: RowTag.ENABLELOWLATENCY) as? SwitchRow)?.value == true
+            }
         }
         <<< SwitchRow(RowTag.VOTEENABLED) {
             $0.title = "添加投票"
@@ -275,6 +287,10 @@ class FeatureConfigViewController: BaseConfigViewController {
             $0.value = ObjectEraserType.pointErase.displayText
         }.onPresent { from, to in
             to.popoverPresentationController?.permittedArrowDirections = .up
+        }
+        <<< SwitchRow(RowTag.CLASSRECORDING) {
+            $0.title = "开启云录制"
+            $0.value = true
         }
         <<< SwitchRow(RowTag.HIDERECORDINGINDICATOR) {
             $0.title = "是否隐藏录制中文案"
@@ -318,6 +334,7 @@ class FeatureConfigViewController: BaseConfigViewController {
         dic["vendorType"] = 2  // 声网 Agora
         dic["enableNewClassExam"] = newClassTestType()
         dic["d_enableObjectEraser"] = objectEraserType()
+        dic["classRecording"] = classRecordingEnabled() ? 1 : 0
         return dic
     }
 }
@@ -539,6 +556,10 @@ extension FeatureConfigViewController {
     
     func hideRecordingIndicator() -> Bool {
         return form.rowBy(tag: RowTag.HIDERECORDINGINDICATOR)?.baseValue as? Bool ?? false
+    }
+
+    func classRecordingEnabled() -> Bool {
+        return form.rowBy(tag: RowTag.CLASSRECORDING)?.baseValue as? Bool ?? true
     }
 
     func liveEnabled() -> Bool {

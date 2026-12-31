@@ -102,6 +102,7 @@ public struct RowTag {
     static let RECORDINGPREPARETIP = "RecordingPrepareTip"
     static let ENABLELOWLATENCY = "EnableLowLatency"
     static let HIDERECORDINGINDICATOR = "HideRecordingIndicator"
+    static let CLASSRECORDING = "ClassRecording"
 
     static let LIVECONNECT_ENABLE = "LIVECONNECT_ENABLE"
     static let LIVECONNECT_CAMERA_ENABLE = "LIVECONNECT_CAMERA_ENABLE"

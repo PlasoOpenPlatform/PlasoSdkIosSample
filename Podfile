@@ -3,6 +3,7 @@ platform :ios, '13.0'
 
 source "https://cdn.cocoapods.org/"
 source  'https://github.com/PlasoOpenPlatform/plaso-open-specs.git'
+source "https://download.shengwang.cn/cocoapods/"
 
 target 'PlasoSdkDemoForiOS' do
   # Comment the next line if you don't want to use dynamic frameworks
@@ -12,8 +13,8 @@ target 'PlasoSdkDemoForiOS' do
   pod 'Eureka', '5.4.0'
   pod 'Alamofire'
   
-  pod 'PlasoStyleUpime', '1.74.120'
-  pod 'PlasoUpimeSdkModule', '1.74.120'
+  pod 'PlasoStyleUpime', '1.74.300'
+  pod 'PlasoUpimeSdkModule', '1.74.300'
   pod 'PlasoProgressHUD'
 end
 
